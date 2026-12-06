@@ -1,0 +1,90 @@
+{
+  "completedAt": "2026-12-06T15:14:36.224Z",
+  "model": "local deterministic fixture (not a live LLM)",
+  "results": [
+    {
+      "tool": "hold_gpu",
+      "decision": "reject",
+      "result": {
+        "status": "rejected",
+        "message": "用户拒绝，未执行操作"
+      }
+    },
+    {
+      "tool": "hold_gpu",
+      "decision": "approve",
+      "result": {
+        "action": "hold",
+        "requestId": "f607661b-1e3a-48a9-b5e1-2b5076649112",
+        "gpuUuid": "GPU-adac7a6b-5186-1a3c-f52c-e7284aef1919",
+        "memoryGiB": 0.0625,
+        "seconds": 60,
+        "note": "agent integration fixture",
+        "id": "f607661b-1e3a-48a9-b5e1-2b5076649112",
+        "gpuId": 2,
+        "createdAt": 1796570066.128084,
+        "expiresAt": 1796570126.1280847,
+        "status": "starting"
+      }
+    },
+    {
+      "tool": "release_gpu",
+      "decision": "approve",
+      "result": {
+        "action": "hold",
+        "requestId": "f607661b-1e3a-48a9-b5e1-2b5076649112",
+        "gpuUuid": "GPU-adac7a6b-5186-1a3c-f52c-e7284aef1919",
+        "memoryGiB": 0.0625,
+        "seconds": 60,
+        "note": "agent integration fixture",
+        "id": "f607661b-1e3a-48a9-b5e1-2b5076649112",
+        "gpuId": 2,
+        "createdAt": 1796570066.128084,
+        "expiresAt": 1796570126.1280847,
+        "status": "releasing",
+        "identity": {
+          "pid": 3862518,
+          "startTicks": "80996757",
+          "bootId": "d9118e29-800a-4f63-be25-16cc0a7cb1f7",
+          "uid": 1008
+        }
+      }
+    },
+    {
+      "tool": "hold_gpu",
+      "decision": "approve",
+      "result": {
+        "action": "hold",
+        "requestId": "d7a10b6a-015a-4647-87c8-1fc1c5e94a89",
+        "gpuUuid": "GPU-adac7a6b-5186-1a3c-f52c-e7284aef1919",
+        "memoryGiB": 0.0625,
+        "seconds": 60,
+        "note": "agent integration fixture",
+        "id": "d7a10b6a-015a-4647-87c8-1fc1c5e94a89",
+        "gpuId": 2,
+        "createdAt": 1796570067.9706743,
+        "expiresAt": 1796570127.9706745,
+        "status": "starting"
+      }
+    },
+    {
+      "tool": "terminate_gpu_process",
+      "decision": "approve",
+      "result": {
+        "status": "exited"
+      }
+    },
+    {
+      "tool": "send_email",
+      "decision": "approve",
+      "result": {
+        "id": "9521fd74-888e-403d-b57c-34b80c815e04",
+        "status": "queued"
+      }
+    },
+    {
+      "mailId": "9521fd74-888e-403d-b57c-34b80c815e04",
+      "smtpStatus": "accepted"
+    }
+  ]
+}

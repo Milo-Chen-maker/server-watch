@@ -1,5 +1,7 @@
 # Server Watch 开发交接（HANDOFF）
 
+2026-12-06 Agent 操作工具：Pi 已接入 hold_gpu / release_gpu / terminate_gpu_process / send_email。操作通过回答内确认卡执行，沿用管理鉴权和 sudo 身份校验；具体流程与验证见 [Pi Agent](docs/PI-AGENT.md)。统一 HTTP/本地代码工具注册层目前仅提出方案，尚未实现。
+
 2026-12-06 界面整合：导航收敛为总览 / GPU 管理 / 存储空间 / 告警与通知 / AI 助手，消除空工具栏、合并 PID 与管理解锁；系统设置移到底部抽屉。26-server 已完成新界面 64 MiB 占卡创建与释放测试。详见 [统一界面说明](docs/GPU-MAIL.md#统一界面2026-12-06)。
 
 2026-12-06 更新：`codex/gpu-management-mail` 增加用卡管理及邮箱工具，基于 Pi 集成分支；实现、权限边界、26-server 隔离测试实例和验证方式见 [GPU-MAIL](docs/GPU-MAIL.md)。以下历史记录中的“无进程终止/邮件发送”不适用于新增独立版模块。

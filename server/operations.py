@@ -196,6 +196,17 @@ def dispatch(q):
         if h['status']=='running' and alive(h['identity']):
             send_signal(h['identity'],signal.SIGTERM);h['status']='releasing';put(c,'hold',h['id'],h)
         audit(c,'release',h['id'],h['status']);c.commit();return h
+    if action=='mailSend':
+        key=q['requestId'];c.execute('BEGIN IMMEDIATE')
+        config=get(c,'config','smtp',{})
+        if not config.get('host'):raise ValueError('请先配置 SMTP')
+        existing=get(c,'mail',key)
+        if existing and any(existing[k]!=q[k] for k in ('subject','body','recipients')):
+            raise ValueError('邮件请求 ID 已用于其他内容')
+        if not existing:
+            enqueue(c,key,q['subject'],q['body'],q['recipients']);audit(c,'mailSend',key,'queued')
+        c.commit()
+        return {'id':key,'status':existing['status'] if existing else 'queued'}
     if action=='mailTest':
         key=str(uuid.uuid4())
         with c:enqueue(c,key,'[Server Watch] 测试邮件','SMTP 测试发送。',[q['recipient']])

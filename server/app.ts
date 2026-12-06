@@ -1,3 +1,4 @@
+import {AgentOperations} from './agent-operations';
 import {registerOperations} from './operations-service';
 import {Readable} from 'node:stream';
 import {nodeAssistantService} from './assistant-repository';
@@ -15,12 +16,13 @@ import {InferenceService} from './inference-service';
 const analysisInput=z.object({snapshot:snapshotSchema,thresholds:thresholdsSchema});
 export function createServer(){
  const monitor=new MonitorService();
- const assistant=nodeAssistantService(process.env.SERVER_WATCH_ASSISTANT_ENGINE==='direct'?undefined:new PiRuntime(monitor));
+ const agentOperations=new AgentOperations(monitor,()=>process.platform==='linux'&&monitor.mode==='script'&&(process.env.SERVER_WATCH_ADMIN_TOKEN?.length??0)>=32);
+ const assistant=nodeAssistantService(process.env.SERVER_WATCH_ASSISTANT_ENGINE==='direct'?undefined:new PiRuntime(monitor,agentOperations));
  const storage=new StorageService();const inferences=new InferenceService(monitor,assistant);
  const app=Fastify({logger:true,bodyLimit:100000});
  app.addHook('onReady',async()=>monitor.start());
- registerOperations(app,monitor);
- app.addHook('onClose',async()=>{await storage.stop();await monitor.stop();});
+ registerOperations(app,monitor,agentOperations);
+ app.addHook('onClose',async()=>{agentOperations.close();await storage.stop();await monitor.stop();});
  app.addHook('onSend',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
  app.get('/api/assistant',async()=>assistant.state());
  app.post('/api/assistant',async(request,reply)=>{const abort=new AbortController();const disconnected=()=>{if(!reply.raw.writableFinished)abort.abort();};request.raw.once('aborted',disconnected);reply.raw.once('close',disconnected);reply.raw.once('finish',()=>{request.raw.removeListener('aborted',disconnected);reply.raw.removeListener('close',disconnected);});try{const result=await assistant.action(request.body,abort.signal);if(result instanceof Response){reply.header('Content-Type','application/x-ndjson');return reply.send(Readable.fromWeb(result.body as import('node:stream/web').ReadableStream));}return result;}catch(e){return reply.code(400).send({error:e instanceof Error?e.message:'请求无效'});}});

@@ -1,3 +1,4 @@
+import type {AgentOperations} from './agent-operations';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createCipheriv,createDecipheriv,randomBytes,timingSafeEqual} from 'node:crypto';
@@ -21,7 +22,7 @@ function secret(value:string,decrypt=false){
  if(decrypt){const data=Buffer.from(value,'base64');const cipher=createDecipheriv('aes-256-gcm',key,data.subarray(0,12));cipher.setAuthTag(data.subarray(12,28));return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString();}
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),data]).toString('base64');
 }
-export function registerOperations(app:FastifyInstance,monitor:MonitorService){
+export function registerOperations(app:FastifyInstance,monitor:MonitorService,agentOperations?:AgentOperations){
  let busy=false,timer:ReturnType<typeof setInterval>|undefined,pending:Promise<void>|undefined;
  const available=()=>process.platform==='linux'&&monitor.mode==='script'&&(process.env.SERVER_WATCH_ADMIN_TOKEN?.length??0)>=32;
  async function tick(){
@@ -42,9 +43,10 @@ export function registerOperations(app:FastifyInstance,monitor:MonitorService){
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return reply.code(401).send({error:'管理员访问令牌无效'});
   try{
    const q=operationSchema.parse(request.body);
-   if(q.action==='terminate'&&q.sudoPassword&&request.protocol!=='https'&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.raw.socket.remoteAddress??'')){
+   if((q.action==='terminate'||q.action==='agentDecision')&&q.sudoPassword&&request.protocol!=='https'&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.raw.socket.remoteAddress??'')){
     return reply.code(403).send({error:'sudo 密码仅允许通过 HTTPS 或本机 SSH 隧道提交',code:'SECURE_TRANSPORT_REQUIRED'});
    }
+   if(q.action==='agentDecision'){if(!agentOperations)throw Error('Agent 操作工具未启用');return await agentOperations.decide(q.id,q.decision,q.sudoPassword);}
    if(q.action==='mailConfig'){
     const old=await runOperation({action:'privateConfig'});const {password,clearPassword,...rest}=q.config;
     const passwordEncrypted=clearPassword?'':password?secret(password):old.passwordEncrypted??'';

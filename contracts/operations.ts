@@ -8,6 +8,8 @@ export const operationSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('release'),id:z.string().uuid()}),
  z.object({action:z.literal('mailConfig'),config:mailConfigSchema}),
  z.object({action:z.literal('mailTest'),recipient:z.string().email()}),
+ z.object({action:z.literal('mailSend'),requestId:z.string().uuid(),recipients:z.array(z.string().email()).min(1).max(20),subject:z.string().trim().min(1).max(200).regex(/^[^\r\n]+$/),body:z.string().min(1).max(20000)}),
+ z.object({action:z.literal('agentDecision'),id:z.string().uuid(),decision:z.enum(['approve','reject']),sudoPassword:z.string().min(1).max(1024).regex(/^[^\r\n\0]+$/).optional()}).strict(),
  z.object({action:z.literal('mailRetry'),id:z.string().uuid()})
 ]);
 export type MailConfig=z.infer<typeof mailConfigSchema>;
