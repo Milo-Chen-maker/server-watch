@@ -85,7 +85,31 @@ main{padding:12px 16px;min-height:calc(100vh - 97px);max-width:none}
 .page-toolbar{height:auto;min-height:28px;margin-bottom:12px;gap:12px;flex-wrap:wrap}
 .context-note{font-size:13px;color:var(--el-text-color-secondary);line-height:1.7;margin:10px 0 16px}
 .system-settings-button{color:#bfcbd9!important;width:100%;justify-content:flex-start;padding:0!important;gap:10px}.system-settings-button>span{display:flex;align-items:center;gap:12px}.sidebar-foot .system-settings-button span{margin:0;color:inherit;font-size:13px}.sidebar-collapsed .system-settings-button{justify-content:center}
-.notification-current .panel-title{padding:0 0 12px;min-height:36px}.threshold-editor{max-width:850px}.threshold-editor .panel-title{padding:4px 0 12px}.threshold-editor .settings-form{padding:20px 0 0}.system-settings-content h3{font-size:15px;margin:0 0 12px}.operations-panel>.el-tabs>.el-tabs__header{margin-bottom:16px}.operations-panel .el-tabs__item{height:48px}
+.notification-current .panel-title{padding:0 0 12px;min-height:36px}.threshold-editor{max-width:850px}.threshold-editor .panel-title{padding:4px 0 12px}.threshold-editor .settings-form{padding:20px 0 0}.system-settings-content h3{font-size:15px;margin:0 0 12px}.operations-panel>.el-tabs>.el-tabs__header{margin-bottom:0}.operations-panel .el-tabs__item{height:44px}
 @media(max-width:640px){.top-actions .el-button{padding:8px 10px}.threshold-editor .field-hint{display:block;margin:6px 0 0}.detail-actions{flex-wrap:wrap}}
 
 .workspace.assistant-page{height:100dvh;display:flex;flex-direction:column;min-height:0;background:white}.assistant-page>.topbar{flex-shrink:0}.assistant-page>main{flex:1;min-height:0;width:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;margin:0}.assistant-page>main>.page-toolbar{flex:none;padding:6px 16px;margin:0}.assistant-page>main>.el-alert{flex:none;margin:0;border-radius:0}
+
+/* Full-width workspaces: spacing belongs to controls, not outer cards. */
+.workspace{background:var(--el-bg-color);min-height:100dvh}
+.workspace>.page-content{padding:0;margin:0;max-width:none;min-height:calc(100dvh - 54px)}
+.workspace>.topbar{box-shadow:none}
+.page-content>.page-toolbar{padding:8px 16px;margin:0;border-bottom:1px solid var(--el-border-color-lighter)}
+.page-content>.el-alert{margin:0;border-radius:0}
+.page-content .summary-strip{border:0;border-radius:0;border-bottom:1px solid var(--el-border-color-lighter);padding:12px 0;margin:0}
+.page-content .summary-strip strong{font-size:22px;margin-top:4px}
+.page-content .table-panel{border:0;border-radius:0;margin:0;border-bottom:1px solid var(--el-border-color-lighter)}
+.page-content .panel-title{min-height:42px;padding:8px 16px}
+.page-content .table-foot{padding:8px 16px}
+.workspace.data-page{height:100dvh;display:flex;flex-direction:column;min-height:0}
+.data-page>.topbar{flex:none}
+.workspace.data-page>.page-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.data-page .page-content>.page-toolbar,.data-page .page-content>.el-alert{flex:none}
+.notification-current{flex:1;min-height:160px;display:flex;flex-direction:column}
+.notification-current>.panel-title{flex:none;padding:8px 16px}
+.notification-current>.el-table{flex:1;min-height:0}
+.rules-layout .threshold-editor{max-width:none}.rules-layout .panel-title{padding:0 0 12px;border:0}
+.rules-layout .settings-form{padding:0}.rules-layout .settings-form .el-form-item{margin-bottom:18px}.rules-layout .field-hint{display:block;margin:6px 0 0;width:100%;font-size:12px}.rules-layout .settings-note{margin-bottom:16px;padding-top:12px}.rules-layout .settings-pending{padding:10px 12px;margin-bottom:14px}
+@media(max-width:640px){.workspace.data-page{height:auto;min-height:100dvh}.workspace.data-page>.page-content{overflow:visible;flex:none}.notification-current{min-height:0}.notification-current>.el-table{flex:none}.page-content>.page-toolbar{padding:8px 12px}.page-content .panel-title{padding:8px 12px}.page-content .summary-strip{row-gap:12px}.rules-layout .field-hint{margin-left:0}}
+
+.workspace.assistant-page>.page-content{min-height:0}
