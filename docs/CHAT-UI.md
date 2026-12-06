@@ -41,3 +41,9 @@ web:check、web:build、server:check、check:pi、check:core 通过。独立 303
 验证：前后端类型检查、前端构建、`check-assistant.ts`、`check-model-config.ts`、Pi、core 和 inference 检查通过；26-server 独立 3031 实例通过真实 HTTP 回归和浏览器的预设填入、自动发现、多选、手动添加、对话/工具测试、保存恢复、默认模型与响应布局验证。上游使用独立可控测试服务，临时服务商在结束后清理；未使用云厂商 API Key，不宣称完成云账号连通性验证。
 
 可重复运行 `node --import tsx server/check-model-config.ts`；在测试服务器设置 `MODEL_TEST_URL=http://127.0.0.1:3031` 可验证实际 API。不要把测试模式部署为正式模型服务。
+
+## 2026-12-07 会话侧栏
+
+会话列表改用轻量分组列表、Element Plus Scrollbar、Tooltip 和 Dropdown，移除 Conversations 组件附带的面板样式。桌面侧栏由 210px 加宽至 240px，日期分组弱化，标题单行省略并支持悬停显示全文。菜单在悬停、选中、键盘聚焦或打开时显示，触屏设备保持可见；保留搜索、切换、重命名、删除和生成期间禁用操作。
+
+验证：Vue 类型检查与构建通过；26-server 独立测试面板完成桌面与 390px 抽屉检查、长标题提示、菜单、会话切换、搜索和重命名保存。临时测试会话已清理，原有会话保留。本轮未改动后端。
