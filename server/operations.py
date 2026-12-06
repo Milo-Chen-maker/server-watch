@@ -1,4 +1,5 @@
 """Restricted Linux GPU operations and transactional notification outbox. JSON stdin/stdout."""
+import mail_templates as mt
 import ctypes
 import json
 import os
@@ -74,7 +75,8 @@ def reconcile(c):
             if time.time()-h['createdAt'] < 15 and h['status']=='starting':
                 continue
             h['status']='released' if h['status']=='releasing' else ('expired' if time.time()>=h['expiresAt'] else 'failed')
-            h['error']=h.get('error','占卡进程已退出') if h['status']=='failed' else ''
+            h['error']=h.get('error','显存预留进程已退出') if h['status']=='failed' else ''
+            h['endedAt']=time.time()
             put(c,'hold',h['id'],h)
 
 def worker(key):
@@ -112,10 +114,12 @@ def worker(key):
         h.update(status='failed',error=str(e))
     finally:
         if cuda and ctx.value: cuda.cuCtxDestroy_v2(ctx)
+        h['endedAt']=time.time()
         with c: put(c,'hold',key,h)
 
 def dispatch(q):
     c=db(); action=q['action']
+    if action.startswith('mailTemplate'): return mt.dispatch(c,q)
     if action=='privateConfig': return get(c,'config','smtp',{})
     if action=='saveConfig':
         with c: put(c,'config','smtp',q['config']);audit(c,'smtp','config','saved')
@@ -168,7 +172,7 @@ def dispatch(q):
         c.execute('BEGIN IMMEDIATE');reconcile(c)
         existing=get(c,'hold',q['requestId'])
         if existing:return existing
-        if any(h['gpuUuid']==q['gpuUuid'] and h['status'] in ('starting','running','releasing') for h in listing(c,'hold')):raise ValueError('该 GPU 已有占卡任务')
+        if any(h['gpuUuid']==q['gpuUuid'] and h['status'] in ('starting','running','releasing') for h in listing(c,'hold')):raise ValueError('该 GPU 已有显存预留任务')
         gpu=next((g for g in snapshot()['gpus'] if g['uuid']==q['gpuUuid']),None)
         if not gpu or q['memoryGiB']+.5>gpu['memoryTotal']-gpu['memoryUsed']:raise ValueError('显存不足或 GPU 不存在')
         h={**q,'id':q['requestId'],'gpuId':gpu['id'],'createdAt':time.time(),'expiresAt':time.time()+q['seconds'],'status':'starting'}
@@ -186,12 +190,12 @@ def dispatch(q):
             with c:
                 current=get(c,'hold',h['id'])
                 if current['status']=='starting' and not current.get('identity'):
-                    current.update(status='failed',error='无法启动独立占卡服务，请检查 systemd 用户服务');put(c,'hold',h['id'],current)
-            raise ValueError('占卡服务启动失败，请刷新核对状态')
+                    current.update(status='failed',error='无法启动独立显存预留服务，请检查 systemd 用户服务');put(c,'hold',h['id'],current)
+            raise ValueError('显存预留服务启动失败，请刷新核对状态')
         return h
     if action=='release':
         c.execute('BEGIN IMMEDIATE');h=get(c,'hold',q['id'])
-        if not h:raise ValueError('占卡任务不存在')
+        if not h:raise ValueError('显存预留任务不存在')
         if h['status']=='starting':raise ValueError('任务正在启动，请稍后刷新再释放')
         if h['status']=='running' and alive(h['identity']):
             send_signal(h['identity'],signal.SIGTERM);h['status']='releasing';put(c,'hold',h['id'],h)
@@ -204,7 +208,7 @@ def dispatch(q):
         if existing and any(existing[k]!=q[k] for k in ('subject','body','recipients')):
             raise ValueError('邮件请求 ID 已用于其他内容')
         if not existing:
-            enqueue(c,key,q['subject'],q['body'],q['recipients']);audit(c,'mailSend',key,'queued')
+            enqueue(c,key,q['subject'],q['body'],q['recipients']);record=get(c,'mail',key);record['source']=q.get('source','manual');put(c,'mail',key,record);audit(c,'mailSend',key,'queued')
         c.commit()
         return {'id':key,'status':existing['status'] if existing else 'queued'}
     if action=='mailTest':
@@ -221,6 +225,8 @@ def dispatch(q):
         config=q.get('config',{});now=time.time()
         with c:
             reconcile(c)
+            mt.observe(c,q.get('alerts',[]),q.get('server','服务器'),q.get('alertsPaused',False))
+            mt.hold_events(c,q.get('server','服务器'))
             for m in listing(c,'mail'):
                 if m['status']=='sending' and now-m.get('sendingAt',m['at'])>120:
                     m.update(status='unknown',error='发送中断，需核对收件结果');put(c,'mail',m['id'],m)
@@ -228,20 +234,25 @@ def dispatch(q):
                 c.execute('DELETE FROM records WHERE kind=?',('alert',))
             if config.get('enabled'):
                 if q.get('alertsPaused'):c.execute('DELETE FROM records WHERE kind=?',('alert',))
-                active={a['id']:a for a in q.get('alerts',[])}
+                active={} if q.get('alertsPaused') else {a['id']:a for a in q.get('alerts',[])}
                 for key in set(active)|{r['id'] for r in listing(c,'alert')}:
                     if 'collector-offline' in active and key!='collector-offline':continue
                     r=get(c,'alert',key,{'id':key,'since':now,'lastSent':0,'notified':False})
                     if key in active:
                         if now-r['since']>=config['durationSeconds'] and now-r['lastSent']>=config['cooldownSeconds']:
-                            enqueue(c,str(uuid.uuid4()),'[Server Watch] '+active[key]['resource'],json.dumps(active[key],ensure_ascii=False),config['recipients']);r.update(lastSent=now,notified=True)
+                            event=mt.get(c,'mail-event',mt.get(c,'mail-active',key)['eventId'])
+                            mt.notify(c,event,config['recipients']);r.update(lastSent=now,notified=True)
                         put(c,'alert',key,r)
                     else:
-                        if r['notified'] and config['recovery']:enqueue(c,str(uuid.uuid4()),'[Server Watch] 恢复通知',key+' 已恢复',config['recipients'])
+                        if r['notified'] and config['recovery']:
+                            event=next((e for e in mt.rows(c,'mail-event') if e['kind']=='recovery' and e.get('alertId')==key),None)
+                            if event: mt.notify(c,event,config['recipients'])
                         c.execute('DELETE FROM records WHERE kind=? AND id=?',('alert',key))
                 if config.get('holdEvents'):
                     for h in listing(c,'hold'):
-                        if h['status'] in ('expired','released','failed'):enqueue(c,'hold-'+h['id'],'[Server Watch] 占卡任务 '+h['status'],json.dumps(h,ensure_ascii=False),config['recipients'])
+                        if h['status'] in ('expired','released','failed'):
+                            event=mt.get(c,'mail-event','hold-'+h['id'])
+                            if event: mt.notify(c,event,config['recipients'])
         if not config.get('host'):return {'ok':True}
         for m in listing(c,'mail'):
             if m['status']!='queued':continue

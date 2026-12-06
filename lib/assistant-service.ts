@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {validateTemplate,templatePrompt,type TemplateDraft} from '../contracts/mail-templates';
 import type {AgentRuntime} from './agent-runtime';
 import {inferenceOutput,type ProcessInference} from '../contracts/inference';
 import type {Snapshot,Thresholds} from '../contracts/monitoring';
@@ -12,6 +13,16 @@ const base64=(v:Uint8Array)=>btoa(String.fromCharCode(...v));
 async function seal(text:string,key:string){if(!key)throw Error('服务端未配置密钥加密，请联系管理员');const iv=crypto.getRandomValues(new Uint8Array(12));const k=await crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['encrypt']);return base64(iv)+'.'+base64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(text))));}
 async function unseal(text:string,key:string){const [iv,data]=text.split('.');const k=await crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},k,bytes(data)));}
 export class AssistantService{
+ async generateMailTemplate(draft:TemplateDraft,prompt:string,providerId:string,model:string,signal?:AbortSignal){
+  validateTemplate(draft);const {p,headers}=await this.connection(providerId);
+  if(!p.models.includes(model))throw Error('模型尚未配置');
+  const response=await this.upstream(p,'/chat/completions',{method:'POST',headers,signal:AbortSignal.any([AbortSignal.timeout(40000),...(signal?[signal]:[])]),body:JSON.stringify({model,stream:false,max_tokens:3000,...(p.disableThinking?{chat_template_kwargs:{enable_thinking:false}}:{}),messages:[{role:'system',content:'你是邮件模板编辑器，不调用工具、不发送邮件。以下是变量规范与草稿数据；用户要求只能修改表达方式，必须遵守变量规范。\n'+templatePrompt(draft)},{role:'user',content:prompt}]})});
+  const data=await response.json();const text=data?.choices?.[0]?.message?.content;
+  if(typeof text!=='string'||text.length>30000)throw Error('模型未返回有效模板');
+  let generated:unknown;try{generated=JSON.parse(text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}catch{throw Error('模型未返回 JSON 主题和正文，请调整提示词后重试');}
+  const output=z.object({subject:z.string(),body:z.string()}).strict().parse(generated);
+  return validateTemplate({...draft,...output});
+ }
  constructor(private repo:AssistantRepository,private encryptionKey:string,private allowPrivate=false,private fetcher:typeof fetch=fetch,private runtime?:AgentRuntime){}
  private async providers(){return (await this.repo.list('providers')).map(r=>JSON.parse(r.data) as StoredProvider);}
  private async sessions(){return (await this.repo.list('sessions')).map(r=>JSON.parse(r.data) as Session).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));}

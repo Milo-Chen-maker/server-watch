@@ -21,7 +21,7 @@ export function createServer(){
  const storage=new StorageService();const inferences=new InferenceService(monitor,assistant);
  const app=Fastify({logger:true,bodyLimit:100000});
  app.addHook('onReady',async()=>monitor.start());
- registerOperations(app,monitor,agentOperations);
+ registerOperations(app,monitor,agentOperations,assistant);
  app.addHook('onClose',async()=>{agentOperations.close();await storage.stop();await monitor.stop();});
  app.addHook('onSend',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
  app.get('/api/assistant',async()=>assistant.state());

@@ -1,3 +1,4 @@
+import type {AssistantService} from '../lib/assistant-service';
 import type {AgentOperations} from './agent-operations';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -22,7 +23,7 @@ function secret(value:string,decrypt=false){
  if(decrypt){const data=Buffer.from(value,'base64');const cipher=createDecipheriv('aes-256-gcm',key,data.subarray(0,12));cipher.setAuthTag(data.subarray(12,28));return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString();}
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),data]).toString('base64');
 }
-export function registerOperations(app:FastifyInstance,monitor:MonitorService,agentOperations?:AgentOperations){
+export function registerOperations(app:FastifyInstance,monitor:MonitorService,agentOperations?:AgentOperations,assistant?:AssistantService){
  let busy=false,timer:ReturnType<typeof setInterval>|undefined,pending:Promise<void>|undefined;
  const available=()=>process.platform==='linux'&&monitor.mode==='script'&&(process.env.SERVER_WATCH_ADMIN_TOKEN?.length??0)>=32;
  async function tick(){
@@ -30,10 +31,10 @@ export function registerOperations(app:FastifyInstance,monitor:MonitorService,ag
   try{
    const config=await runOperation({action:'privateConfig'});
    if(config.passwordEncrypted)config.password=secret(config.passwordEncrypted,true);
-   let alerts,alertsPaused=false;
-   try{const sample=await monitor.collect('normal',0),thresholds=await monitor.thresholds();alertsPaused=!thresholds.enabled;alerts=evaluate(sample,thresholds);}
+   let alerts,alertsPaused=false,server="服务器";
+   try{const sample=await monitor.collect('normal',0),thresholds=await monitor.thresholds();if(Date.now()-Date.parse(sample.capturedAt)>120000)throw Error('采样过期');alertsPaused=!thresholds.enabled;alerts=evaluate(sample,thresholds);server=sample.server;}
    catch{alerts=[{id:'collector-offline',resource:'采集离线',metric:'采集',severity:'critical'}];}
-   await runOperation({action:'tick',config,alerts,alertsPaused});
+   await runOperation({action:'tick',config,alerts,alertsPaused,server});
   }catch{app.log.warn('GPU/mail background check failed');}finally{busy=false;}
  }
  app.get('/api/operations/capabilities',async()=>({enabled:available(),reason:available()?'':'需要 Linux 真实采集模式及管理员访问令牌'}));
@@ -47,6 +48,11 @@ export function registerOperations(app:FastifyInstance,monitor:MonitorService,ag
     return reply.code(403).send({error:'sudo 密码仅允许通过 HTTPS 或本机 SSH 隧道提交',code:'SECURE_TRANSPORT_REQUIRED'});
    }
    if(q.action==='agentDecision'){if(!agentOperations)throw Error('Agent 操作工具未启用');return await agentOperations.decide(q.id,q.decision,q.sudoPassword);}
+   if(q.action==='mailTemplateGenerate'){
+    if(!assistant)throw Error('模型服务未启用');
+    const abort=new AbortController(),close=()=>{if(!reply.raw.writableFinished)abort.abort();};reply.raw.once('close',close);
+    try{return await assistant.generateMailTemplate(q.template,q.prompt,q.providerId,q.model,abort.signal);}finally{reply.raw.removeListener('close',close);}
+   }
    if(q.action==='mailConfig'){
     const old=await runOperation({action:'privateConfig'});const {password,clearPassword,...rest}=q.config;
     const passwordEncrypted=clearPassword?'':password?secret(password):old.passwordEncrypted??'';

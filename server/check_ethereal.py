@@ -56,7 +56,7 @@ def verify_inbox(a,message):
         parsed=email.message_from_bytes(next(item[1] for item in raw if isinstance(item,tuple)),policy=policy.default)
         assert str(parsed['Subject'])==message['subject']
         text=parsed.get_body(preferencelist=('plain',)).get_content() if parsed.is_multipart() else parsed.get_content()
-        assert message['body'].strip() in text
+        assert message['body'].replace('\r\n','\n').strip()==text.replace('\r\n','\n').strip()
         return {'id':message['id'],'subject':message['subject'],'smtpStatus':message['status'],'inboxVerified':True}
 
 def main():
@@ -74,15 +74,15 @@ def main():
         request('/api/thresholds',trial)
         operation({'action':'mailConfig','config':{**config,'enabled':True,'durationSeconds':15,'cooldownSeconds':1800,'recovery':True,'holdEvents':False}})
         target=disk['mount'];alert_id='disk-'+target
-        message=wait_mail(lambda m:m['id'] not in prior_ids and m['subject']=='[Server Watch] '+target)
+        message=wait_mail(lambda m:m['id'] not in prior_ids and m.get('templateId')=='default-alert' and '资源：'+target+'\n' in m['body'])
         results.append(verify_inbox(a,message));print('PASS: real sampled disk alert received in Ethereal',flush=True)
         end=time.monotonic()+32
         while time.monotonic()<end:time.sleep(2)
-        matching=[m for m in state()['mail'] if m['id'] not in prior_ids and m['subject']=='[Server Watch] '+target]
+        matching=[m for m in state()['mail'] if m['id'] not in prior_ids and m.get('templateId')=='default-alert' and '资源：'+target+'\n' in m['body']]
         assert len(matching)==1,matching
         print('PASS: repeated real samples did not duplicate the disk alert during cooldown',flush=True)
         request('/api/thresholds',{**trial,'disk':100})
-        recovery=wait_mail(lambda m:m['id'] not in prior_ids and m['subject']=='[Server Watch] 恢复通知' and m['body']==alert_id+' 已恢复')
+        recovery=wait_mail(lambda m:m['id'] not in prior_ids and m.get('templateId')=='default-recovery' and '资源：'+target+'\n' in m['body'])
         results.append(verify_inbox(a,recovery));print('PASS: threshold recovery notice received in Ethereal',flush=True)
     finally:
         operation({'action':'mailConfig','config':{**config,'enabled':False}})

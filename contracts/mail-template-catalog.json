@@ -1,0 +1,232 @@
+{
+  "alert": {
+    "name": "资源告警",
+    "variables": [
+      {
+        "key": "server.name",
+        "label": "服务器名称",
+        "example": "hr-A800-132-26"
+      },
+      {
+        "key": "resource.name",
+        "label": "资源名称",
+        "example": "GPU 0"
+      },
+      {
+        "key": "event.time",
+        "label": "事件时间（含时区）",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "metric.name",
+        "label": "指标名称",
+        "example": "显存使用率"
+      },
+      {
+        "key": "metric.value",
+        "label": "当前值",
+        "example": "92"
+      },
+      {
+        "key": "metric.unit",
+        "label": "单位",
+        "example": "%"
+      },
+      {
+        "key": "metric.threshold",
+        "label": "告警阈值",
+        "example": "90"
+      },
+      {
+        "key": "event.duration",
+        "label": "持续时间（含单位）",
+        "example": "60 秒"
+      }
+    ],
+    "subject": "[{{server.name}}] {{resource.name}} 告警",
+    "body": "资源：{{resource.name}}\n指标：{{metric.name}}\n当前值：{{metric.value}}{{metric.unit}}\n阈值：{{metric.threshold}}{{metric.unit}}\n持续时间：{{event.duration}}\n时间：{{event.time}}\n\n请检查相关任务与资源使用情况。"
+  },
+  "recovery": {
+    "name": "恢复通知",
+    "variables": [
+      {
+        "key": "server.name",
+        "label": "服务器名称",
+        "example": "hr-A800-132-26"
+      },
+      {
+        "key": "resource.name",
+        "label": "资源名称",
+        "example": "GPU 0"
+      },
+      {
+        "key": "event.time",
+        "label": "事件时间（含时区）",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "metric.name",
+        "label": "指标名称",
+        "example": "显存使用率"
+      },
+      {
+        "key": "metric.value",
+        "label": "当前值",
+        "example": "92"
+      },
+      {
+        "key": "metric.unit",
+        "label": "单位",
+        "example": "%"
+      },
+      {
+        "key": "metric.threshold",
+        "label": "告警阈值",
+        "example": "90"
+      },
+      {
+        "key": "event.duration",
+        "label": "持续时间（含单位）",
+        "example": "60 秒"
+      }
+    ],
+    "subject": "[{{server.name}}] {{resource.name}} 已恢复",
+    "body": "资源：{{resource.name}}\n指标：{{metric.name}}\n恢复时间：{{event.time}}\n本次告警持续：{{event.duration}}\n触发时数值：{{metric.value}}{{metric.unit}}\n阈值：{{metric.threshold}}{{metric.unit}}"
+  },
+  "reservation-ended": {
+    "name": "显存预留结束",
+    "variables": [
+      {
+        "key": "server.name",
+        "label": "服务器名称",
+        "example": "hr-A800-132-26"
+      },
+      {
+        "key": "resource.name",
+        "label": "资源名称",
+        "example": "GPU 0"
+      },
+      {
+        "key": "event.time",
+        "label": "事件时间（含时区）",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "reservation.id",
+        "label": "任务 ID",
+        "example": "示例任务"
+      },
+      {
+        "key": "reservation.memory",
+        "label": "预留容量（含单位）",
+        "example": "2 GiB"
+      },
+      {
+        "key": "reservation.startedAt",
+        "label": "开始时间",
+        "example": "2026/12/07 09:30:00 UTC+8"
+      },
+      {
+        "key": "reservation.endedAt",
+        "label": "结束时间",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "reservation.note",
+        "label": "任务备注",
+        "example": "实验准备"
+      },
+      {
+        "key": "reservation.status",
+        "label": "任务状态",
+        "example": "已到期"
+      },
+      {
+        "key": "reservation.error",
+        "label": "失败原因",
+        "example": "无"
+      }
+    ],
+    "subject": "[{{server.name}}] {{resource.name}} 显存预留结束",
+    "body": "任务：{{reservation.id}}\n容量：{{reservation.memory}}\n状态：{{reservation.status}}\n开始时间：{{reservation.startedAt}}\n结束时间：{{reservation.endedAt}}\n备注：{{reservation.note}}"
+  },
+  "reservation-failed": {
+    "name": "显存预留失败",
+    "variables": [
+      {
+        "key": "server.name",
+        "label": "服务器名称",
+        "example": "hr-A800-132-26"
+      },
+      {
+        "key": "resource.name",
+        "label": "资源名称",
+        "example": "GPU 0"
+      },
+      {
+        "key": "event.time",
+        "label": "事件时间（含时区）",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "reservation.id",
+        "label": "任务 ID",
+        "example": "示例任务"
+      },
+      {
+        "key": "reservation.memory",
+        "label": "预留容量（含单位）",
+        "example": "2 GiB"
+      },
+      {
+        "key": "reservation.startedAt",
+        "label": "开始时间",
+        "example": "2026/12/07 09:30:00 UTC+8"
+      },
+      {
+        "key": "reservation.endedAt",
+        "label": "结束时间",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      },
+      {
+        "key": "reservation.note",
+        "label": "任务备注",
+        "example": "实验准备"
+      },
+      {
+        "key": "reservation.status",
+        "label": "任务状态",
+        "example": "已到期"
+      },
+      {
+        "key": "reservation.error",
+        "label": "失败原因",
+        "example": "无"
+      }
+    ],
+    "subject": "[{{server.name}}] {{resource.name}} 显存预留失败",
+    "body": "任务：{{reservation.id}}\n容量：{{reservation.memory}}\n失败原因：{{reservation.error}}\n时间：{{event.time}}\n备注：{{reservation.note}}"
+  },
+  "custom": {
+    "name": "自定义通知",
+    "variables": [
+      {
+        "key": "server.name",
+        "label": "服务器名称",
+        "example": "hr-A800-132-26"
+      },
+      {
+        "key": "resource.name",
+        "label": "资源名称",
+        "example": "GPU 0"
+      },
+      {
+        "key": "event.time",
+        "label": "事件时间（含时区）",
+        "example": "2026/12/07 10:00:00 UTC+8"
+      }
+    ],
+    "subject": "[{{server.name}}] 通知",
+    "body": "资源：{{resource.name}}\n时间：{{event.time}}\n\n请在此填写通知内容。"
+  }
+}
