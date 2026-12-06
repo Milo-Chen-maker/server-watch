@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{name:string}>();
 const paths:Record<string,string[]>={
+ 'gpu-management':['M4 6h16v12H4z','M8 9h5v6H8z','M16 9v6M7 3v3M11 3v3M15 3v3M7 18v3M11 18v3M15 18v3'],
+ 'mail-tools':['M3 5h18v14H3z','m3 5 9 7 9-7'],
  storage:['M3 7V4h6l3 3h9v13H3z','M3 10h18'],
  resources:['M4 4h16v12H4z','M8 20h8M12 16v4','M7 10h2l2-3 2 6 2-3h2'],
  processes:['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8','M22 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75'],

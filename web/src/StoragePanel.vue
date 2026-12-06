@@ -15,6 +15,7 @@ async function scan(refresh=false){if(!listing.value)return;error.value='';const
 async function cancel(){if(!job.value)return;try{job.value=await request<StorageJob>('/api/storage/cancel',{id:job.value.id});clearTimeout(timer);}catch(e){ElMessage.error((e as Error).message);}}
 async function treeLoad(node:any,resolve:(nodes:any[])=>void){if(node.level===0){resolve(roots.value.filter(r=>r.available).map(r=>({label:r.path,path:r.path})));return;}try{const list=await request<StorageListing>('/api/storage/list?'+new URLSearchParams({path:node.data.path,limit:'1000'}));resolve(list.entries.filter(e=>e.type==='directory').map(e=>({label:e.name+(e.mount?' · 挂载点':''),path:e.path})));if(list.hasMore||list.truncated)ElMessage.info('目录树仅展示前 1000 条；右侧明细可分页查看');}catch(e){resolve([]);ElMessage.error((e as Error).message);}}
 onMounted(async()=>{try{roots.value=(await request<{roots:StorageRoot[]}>('/api/storage/roots')).roots;const root=roots.value.find(r=>r.available);if(root)await open(root.path);else error.value='没有可浏览的根目录，请检查后端配置与权限';}catch(e){error.value=(e as Error).message;}});onUnmounted(()=>{generation++;clearTimeout(timer);});
+defineExpose({refresh:()=>listing.value?open(listing.value.path,listing.value.offset):Promise.resolve()});
 </script>
 <template>
 <section class="storage-browser"><el-alert v-if="error" :title="error" type="error" :closable="false"/>
