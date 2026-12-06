@@ -1,0 +1,27 @@
+{
+  "completedAt": "2026-12-06T14:14:47Z",
+  "provider": "Ethereal",
+  "realRecipientDelivery": false,
+  "messages": [
+    {
+      "id": "a8e96619-74c3-44c8-b0dd-0ba73ed1c690",
+      "subject": "[Server Watch] 测试邮件",
+      "smtpStatus": "accepted",
+      "inboxVerified": true
+    },
+    {
+      "id": "97d243b1-1d3d-4c90-90f0-47b86c93c9fe",
+      "subject": "[Server Watch] /data",
+      "smtpStatus": "accepted",
+      "inboxVerified": true
+    },
+    {
+      "id": "3f71b03c-a86a-451b-8ea0-7cb07953e0e5",
+      "subject": "[Server Watch] 恢复通知",
+      "smtpStatus": "accepted",
+      "inboxVerified": true
+    }
+  ],
+  "thresholdsRestored": true,
+  "automaticNotificationsEnabled": false
+}

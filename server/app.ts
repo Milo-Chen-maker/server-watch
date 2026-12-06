@@ -1,3 +1,4 @@
+import {registerOperations} from './operations-service';
 import {Readable} from 'node:stream';
 import {nodeAssistantService} from './assistant-repository';
 import Fastify,{type FastifyError} from 'fastify';
@@ -18,6 +19,7 @@ export function createServer(){
  const storage=new StorageService();const inferences=new InferenceService(monitor,assistant);
  const app=Fastify({logger:true,bodyLimit:100000});
  app.addHook('onReady',async()=>monitor.start());
+ registerOperations(app,monitor);
  app.addHook('onClose',async()=>{await storage.stop();await monitor.stop();});
  app.addHook('onSend',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
  app.get('/api/assistant',async()=>assistant.state());

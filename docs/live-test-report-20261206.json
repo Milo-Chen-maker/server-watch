@@ -1,0 +1,52 @@
+{
+  "runId": "4d562731-8c9e-41c9-b71d-061f3d5dd9c8",
+  "completedAt": "2026-12-06T13:49:38Z",
+  "host": "hr-A800-132-26",
+  "baseUrl": "http://127.0.0.1:3031",
+  "results": [
+    {
+      "name": "http_input_rejection",
+      "status": "passed",
+      "seconds": 0.8,
+      "details": "Unauthorized, impossible allocation and missing GPU rejected before worker launch"
+    },
+    {
+      "name": "real_concurrent_holds",
+      "status": "passed",
+      "seconds": 3.03,
+      "details": "4 identical requests produced one worker; 4 competing requests admitted exactly one"
+    },
+    {
+      "name": "real_multi_gpu_pid_termination",
+      "status": "passed",
+      "seconds": 2.06,
+      "details": {
+        "gpuIndices": [
+          3,
+          4
+        ],
+        "requestedMiBPerGPU": 64,
+        "remainingAllocations": 0
+      }
+    },
+    {
+      "name": "term_to_kill_escalation",
+      "status": "passed",
+      "seconds": 4.86,
+      "details": "TERM-resistant fixture remained alive until a new confirmation and SIGKILL"
+    },
+    {
+      "name": "stale_confirmation_isolation",
+      "status": "passed",
+      "seconds": 3.73,
+      "details": "Exited-target confirmation rejected; subsequently created worker untouched"
+    },
+    {
+      "name": "restart_and_expiry",
+      "status": "passed",
+      "seconds": 30.94,
+      "details": "Actual systemd API restart preserved PID, identity and deadline; expiration freed allocation"
+    }
+  ],
+  "remainingTestHolds": []
+}
