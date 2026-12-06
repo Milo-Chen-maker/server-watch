@@ -5,7 +5,7 @@ import type {OperationApproval} from '../../contracts/assistant';
 import {ensureManagement,operation} from './operations';
 const props=defineProps<{approval:OperationApproval;toolName:string}>();
 const password=ref(''),busy=ref(false),error=ref(''),done=ref(false),now=ref(Date.now());
-const actionLabel=computed(()=>({hold_gpu:'开始占卡',release_gpu:'释放显存',terminate_gpu_process:props.approval.parameters['信号']==='KILL'?'强制终止':'终止进程',send_email:'发送邮件'}[props.toolName]??'执行操作'));
+const actionLabel=computed(()=>({hold_gpu:'开始预留',release_gpu:'释放显存',terminate_gpu_process:props.approval.parameters['信号']==='KILL'?'强制终止':'终止进程',send_email:'发送邮件',send_template_email:'发送模板邮件'}[props.toolName]??'执行操作'));
 const timer=setInterval(()=>now.value=Date.now(),1000);
 onUnmounted(()=>{clearInterval(timer);password.value='';});
 async function decide(decision:'approve'|'reject'){

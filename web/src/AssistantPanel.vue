@@ -19,7 +19,7 @@ const selected=ref<{messageId:string;toolId?:string;index?:number}>();
 const detailMessage=computed(()=>activeSession.value?.messages.find(m=>m.id===selected.value?.messageId)??(selected.value?.index!==undefined?activeSession.value?.messages[selected.value.index]:undefined));
 const detailTool=computed(()=>detailMessage.value?.tools?.find(t=>t.id===selected.value?.toolId));
 const time=(s:string)=>new Date(s).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
-const toolNames:Record<string,string>={hold_gpu:'创建占卡',release_gpu:'释放占卡',terminate_gpu_process:'终止进程',send_email:'发送邮件',get_gpu:'查询 GPU',get_processes:'查询进程',get_users:'查询用户占用',get_storage:'查询存储',get_alerts:'查询告警'};
+const toolNames:Record<string,string>={hold_gpu:'创建显存预留',release_gpu:'释放显存预留',terminate_gpu_process:'终止进程',send_email:'发送邮件',send_template_email:'发送模板邮件',list_email_templates:'邮件模板与事件',get_gpu:'查询 GPU',get_processes:'查询进程',get_users:'查询用户占用',get_storage:'查询存储',get_alerts:'查询告警'};
 const statusNames={running:'调用中',complete:'已完成',error:'失败',stopped:'已停止'};
 const generating=(m:Message)=>a.busy&&m.id===activeSession.value?.messages.at(-1)?.id&&m.role==='assistant';
 function toolTitle(t:ToolRecord){const args=t.args as {gpuId?:number;user?:string;pid?:number;mount?:string}|undefined;return (toolNames[t.name]??t.name)+(args?.gpuId!==undefined?' · GPU '+args.gpuId:args?.pid?' · PID '+args.pid:args?.user?' · '+args.user:args?.mount?' · '+args.mount:'');}
@@ -43,7 +43,7 @@ async function copy(text:string){try{await copyChatText(text);ElMessage.success(
 function inspect(m:Message,tool?:ToolRecord){selected.value={messageId:m.id,toolId:tool?.id,index:activeSession.value?.messages.findIndex(row=>row.id===m.id)};detailsOpen.value=true;}
 onMounted(async()=>{layoutObserver=new ResizeObserver(entries=>{const width=entries[0].contentRect.width;mobile.value=width<900;narrow.value=width<560;});if(workspace.value)layoutObserver.observe(workspace.value);observer=new ResizeObserver(resized);if(messageContent.value)observer.observe(messageContent.value);if(messages.value)observer.observe(messages.value);await loadAssistant();await nextTick();scrollBottom();});
 onUnmounted(()=>{observer?.disconnect();layoutObserver?.disconnect();cancelAnimationFrame(frame);});
-const operationNames=['hold_gpu','release_gpu','terminate_gpu_process','send_email'];
+const operationNames=['hold_gpu','release_gpu','terminate_gpu_process','send_email','send_template_email'];
 const isOperation=(t:ToolRecord)=>operationNames.includes(t.name);
 function outcome(t:ToolRecord,m:Message){
  const status=toolStatus(t,m);if(status!=='complete')return statusNames[status];
@@ -61,7 +61,7 @@ function suggest(question:string){a.input=question;void nextTick(()=>sender.valu
    <strong class="chat-title" :title="activeSession?.title??'新对话'">{{activeSession?.title??'新对话'}}</strong>
    <el-select v-model="a.selection" class="model-select" aria-label="选择模型" filterable :disabled="a.busy||a.loading"><el-option v-for="m in modelOptions" :key="m.value" :label="m.value==='mock'?'规则模式':m.label" :value="m.value"/><template #footer><el-button link @click="a.providerOpen=true">配置模型</el-button></template></el-select>
    <el-tooltip content="新建对话" placement="bottom"><el-button text aria-label="新建对话" :disabled="a.busy||a.loading" @click="create">＋</el-button></el-tooltip>
-   <HelpHint title="助手使用说明" label="助手使用说明"><p>可以查询 GPU、用户进程、存储和告警，也可以提出占卡、终止进程或发送邮件的请求。</p><p>操作会先列出具体参数，确认后执行。规则模式只支持查询；操作工具需要配置支持工具调用的模型。</p><p>{{snapshot?.source==='script'?'当前使用服务器真实采样。':'当前为模拟数据。'}}每次回答使用的数据时间可在详情中查看。</p></HelpHint>
+   <HelpHint title="助手使用说明" label="助手使用说明"><p>可以查询 GPU、用户进程、存储和告警，也可以提出显存预留、终止进程或发送邮件的请求。</p><p>GPU 操作与自定义邮件需确认后执行；模板邮件可按管理员授权自动发送。规则模式只支持查询；操作工具需要配置支持工具调用的模型。</p><p>{{snapshot?.source==='script'?'当前使用服务器真实采样。':'当前为模拟数据。'}}每次回答使用的数据时间可在详情中查看。</p></HelpHint>
    <el-button v-if="compact" text @click="emit('continue')">继续对话</el-button>
   </header>
   <el-alert v-if="a.error" :title="a.error" type="error" :closable="true" @close="a.error=''"/>
